@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.approval.mapper.ApprovalMapper">
+
+    <select id="findDocumentById" resultType="ApprovalDocument">
+        SELECT id, title, drafter_id, status, current_step, version, created_at
+        FROM approval_document
+        WHERE id = #{id}
+    </select>
+
+    <select id="findEmployeeById" resultType="Employee">
+        SELECT id, name, position
+        FROM employee
+        WHERE id = #{id}
+    </select>
+
+    <select id="findLine" resultType="ApprovalLine">
+        SELECT l.id, l.document_id, l.step_order, l.approver_id, e.name AS approver_name, l.status, l.processed_at
+        FROM approval_line l
+        JOIN employee e ON e.id = l.approver_id
+        WHERE l.document_id = #{documentId}
+          AND l.step_order = #{stepOrder}
+    </select>
+
+    <select id="countLines" resultType="int">
+        SELECT COUNT(*)
+        FROM approval_line
+        WHERE document_id = #{documentId}
+    </select>
+
+    <update id="updateDocument">
+        UPDATE approval_document
+        SET status = #{status},
+            current_step = #{currentStep},
+            version = version + 1
+        WHERE id = #{id}
+          AND version = #{version}
+    </update>
+
+    <update id="updateLine">
+        UPDATE approval_line
+        SET status = #{status},
+            processed_at = #{processedAt}
+        WHERE id = #{id}
+    </update>
+
+    <insert id="insertHistory" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO approval_history (document_id, employee_id, step_order, action)
+        VALUES (#{documentId}, #{employeeId}, #{stepOrder}, #{action})
+    </insert>
+
+    <select id="findHistories" resultType="ApprovalHistory">
+        SELECT h.id, h.document_id, h.employee_id, e.name AS employee_name, h.step_order, h.action, h.created_at
+        FROM approval_history h
+        JOIN employee e ON e.id = h.employee_id
+        WHERE h.document_id = #{documentId}
+        ORDER BY h.id
+    </select>
+
+</mapper>
